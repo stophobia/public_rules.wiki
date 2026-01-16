@@ -1,3 +1,4 @@
 Welcome to the public_rules wiki!
 
-[deploy on gcp](url)
+[cleaning for building docker on linux]()
+[deploy on gcp](deploy_on_gcp)
