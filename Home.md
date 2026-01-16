@@ -1,4 +1,4 @@
 Welcome to the public_rules wiki!
 
-- [cleaning for building docker on linux](cleaning_for_building_docker_on_linux)
-- [deploy on gcp](deploy_on_gcp)
+- [cleaning for building docker on linux](Cleaning-for-building-docker-on-linux)
+- [deploy on gcp](Deploy-on-gcp)
