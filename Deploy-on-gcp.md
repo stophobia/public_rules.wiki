@@ -65,7 +65,7 @@ The above configuration allows you to pass a TAG in a Git event, so:
 - Cloud Run deploys the latest revision
 → If the TAG is unset, configure the trigger to include the branch name/Git Tag value.
 
-### Creating a GitHub Trigger (gcloud CLI)
+### B) Creating a GitHub Trigger (gcloud CLI)
 
 Push Event-Based Trigger
 
