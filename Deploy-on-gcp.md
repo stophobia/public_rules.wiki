@@ -1,110 +1,80 @@
-## Requirements
+## 1) Prepare cloudbuild.yaml
 
-- Tag & Push after a successful Docker image build
-- Pushing with the same tag overwrites existing tags
-- Automatically triggers a Cloud Build trigger triggered by GitHub push events
-- Automates Cloud Run deployments
+Cloud Build automatically builds → pushes → deploys the image to Cloud Run as defined in this file.
 
-→ The Cloud Build trigger can be configured to listen for **branch push** or **Git tag push** events. Pushing with the same tag automatically overwrites existing tags and deploys the latest build image.
+### cloudbuild.yaml
 
-### A) cloudbuild.yaml (build + tag + over-write + Cloud Run deploy)
-
-```yaml
-# cloudbuild-trigger.yaml
+```bash
 steps:
-  # 1) Build image
+  # 1) Build the container image
   - name: 'gcr.io/cloud-builders/docker'
     args:
       [
         'build',
         '-t',
-        '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/${_SERVICE}:${_TAG}',
+        '$LOCATION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$SERVICE_NAME:$SHORT_SHA',
         '.'
       ]
 
-  # 2) Push to Artifact Registry (Overwritten when re-pushing the same tag)
+  # 2) Push the image to Artifact Registry
   - name: 'gcr.io/cloud-builders/docker'
     args:
       [
         'push',
-        '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/${_SERVICE}:${_TAG}'
+        '$LOCATION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$SERVICE_NAME:$SHORT_SHA'
       ]
 
-  # 3) Cloud Run deploy
+  # 3) Deploy to Cloud Run
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: gcloud
     args:
       [
         'run',
         'deploy',
-        '${_SERVICE}',
+        '$SERVICE_NAME',
         '--image',
-        '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/${_SERVICE}:${_TAG}',
-        '--region=${_REGION}',
+        '$LOCATION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$SERVICE_NAME:$SHORT_SHA',
+        '--region',
+        '$REGION',
         '--platform=managed',
-        '--allow-unauthenticated',
-        '--port=8080',
-        '--memory=1Gi'
+        '--allow-unauthenticated'
       ]
 
+# This tells Cloud Build which images to make visible in build results
 images:
-  - '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/${_SERVICE}:${_TAG}'
-
-substitutions:
-  _LOCATION: "asia-northeast1"      # Artifact Registry region
-  _REPOSITORY: "stage-suite"        # Repo name
-  _SERVICE: "stage-suite-server"    # Cloud Run service name
-  _REGION: "asia-northeast1"        # Cloud Run deploy region
-  _TAG: ""                          # determined by trigger or Git event
-
+  - '$LOCATION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$SERVICE_NAME:$SHORT_SHA'
 ```
 
-The above configuration allows you to pass a TAG in a Git event, so:
+### Important variables
 
-- Overwrites with the same tag
-- Cloud Run deploys the latest revision
-→ If the TAG is unset, configure the trigger to include the branch name/Git Tag value.
+- `$LOCATION` : Artifact Registry region (Ex: asia-northeast1)
+- `$REPOSITORY` : name of Artifact Registry Repository
+- `$SERVICE_NAME` : name of Cloud Run Service
+- `$REGION` : Cloud Run region
 
-### B) Creating a GitHub Trigger (gcloud CLI)
+## 2) Generate / Execute trigger via gcloud command
 
-Push Event-Based Trigger
+Cloud Build is executable on terminal.
+
+### Setting Project
 
 ```bash
-gcloud builds triggers create github \
-  --name="cloud-run-auto-deploy" \
-  --repo-owner="GITHUB_OWNER" \
-  --repo-name="GITHUB_REPO" \
-  --branch-pattern="^main$" \
-  --build-config="cloudbuild-trigger.yaml" \
-  --substitutions=_TAG=main
+gcloud config set project YOUR_PROJECT_ID
 ```
 
-This trigger fires whenever the `main` branch is pushed, and the same tag (`_TAG=main`) is pushed and overwritten to the Artifact Registry.
-
-### C) Git Tag Push Event-Based Trigger (Optional)
-
-If you want to automatically deploy when a Git Tag is created:
+### Grant IAM permissions (Cloud Run Deploy permissions to the Cloud Build service account)
 
 ```bash
-gcloud builds triggers create github \
-  --name="cloud-run-on-tag" \
-  --repo-owner="GITHUB_OWNER" \
-  --repo-name="GITHUB_REPO" \
-  --tag-pattern="^v[0-9]+.*$" \
-  --build-config="cloudbuild-trigger.yaml"
+gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
+  --member=serviceAccount:$(gcloud projects describe YOUR_PROJECT_ID \
+  --format="value(projectNumber)")@cloudbuild.gserviceaccount.com \
+  --role=roles/run.admin
 ```
 
-If you specify a Git Tag regular expression with --tag-pattern, the pushed tag will become the trigger event.
+Alternatively, grant roles/run.admin and roles/iam.serviceAccountUser permissions to the Cloud Build default service account.
 
-In this case, you can configure the `${_TAG}` substitution value in the cloudbuild file to automatically bind to the Git Tag value, or use `--substitutions` to set `{TAG_NAME}` in the trigger configuration.
+### Cloud Build
 
-### D) Summary & Operation Flow (Summary)
-
-| Event | Operation |
-| --- | --- |
-| GitHub Push to main | Cloud Build trigger → Image build → Same tag push → Cloud Run deploy |
-| GitHub Tag push (v1.2.0) | Cloud Build trigger → Image build → Tag=v1.2.0 push → Cloud Run deploy |
-
-- Re-pushing with the same tag overwrites the image (Cloud Build overwrites the image when pushing)
-- Cloud Run always deploys with the latest image using the deploy command.
-
+```bash
+gcloud builds submit --config cloudbuild.yaml --region asia-northeast1
+```
