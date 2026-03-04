@@ -41,6 +41,10 @@ sudo apt install antigravity
 ## vscode install
 
 ```bash
+sudo apt update
+```
+
+```bash
 wget https://update.code.visualstudio.com/latest/linux-deb-x64/stable -O vscode.deb
 ```
 
@@ -49,11 +53,26 @@ sudo dpkg -i vscode.deb
 ```
 
 ```bash
+rm vscode.deb
+```
+
+```bash
+sudo apt update
+```
+```
+
+## node, npm install
+
+```bash
 sudo apt update
 ```
 
 ```bash
-sudo apt install antigravity
+curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
+```
+
+```bash
+sudo apt install nodejs npm -y
 ```
 
 ## github ssh
