@@ -59,7 +59,6 @@ rm vscode.deb
 ```bash
 sudo apt update
 ```
-```
 
 ## node, npm install
 
