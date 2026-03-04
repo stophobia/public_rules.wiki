@@ -30,6 +30,14 @@ echo "deb [signed-by=/etc/apt/keyrings/antigravity-repo-key.gpg] https://us-cent
   sudo tee /etc/apt/sources.list.d/antigravity.list > /dev/null
 ```
 
+```bash
+sudo apt update
+```
+
+```bash
+sudo apt install antigravity
+```
+
 ## vscode install
 
 ```bash
