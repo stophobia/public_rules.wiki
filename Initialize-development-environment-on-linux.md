@@ -30,6 +30,16 @@ echo "deb [signed-by=/etc/apt/keyrings/antigravity-repo-key.gpg] https://us-cent
   sudo tee /etc/apt/sources.list.d/antigravity.list > /dev/null
 ```
 
+## vscode install
+
+```bash
+wget https://update.code.visualstudio.com/latest/linux-deb-x64/stable -O vscode.deb
+```
+
+```bash
+sudo dpkg -i vscode.deb
+```
+
 ```bash
 sudo apt update
 ```
